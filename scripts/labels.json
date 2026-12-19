@@ -1,0 +1,36 @@
+{
+  "about": "One entry per real person. ids: the tracks showing them. upper/lower: clothing colours judged by looking at the footage; more than one where either name is fair.",
+  "store-aisle-detection.mp4": [
+    {"ids": [1], "upper": ["green"], "lower": ["blue"]},
+    {"ids": [2], "upper": ["teal"], "lower": ["black"]},
+    {"ids": [3], "upper": ["brown"], "lower": ["black", "blue"]},
+    {"ids": [4, 6, 7, 9], "upper": ["blue"], "lower": ["black", "blue"]},
+    {"ids": [5], "upper": ["black"], "lower": ["black"]},
+    {"ids": [8], "upper": ["black", "gray"], "lower": ["black"]}
+  ],
+  "one-by-one-person-detection.mp4": [
+    {"ids": [1], "upper": ["gray"], "lower": ["gray", "black"]},
+    {"ids": [2], "upper": ["black"], "lower": ["black"]},
+    {"ids": [3], "upper": ["black"], "lower": ["black"]},
+    {"ids": [4], "upper": ["black"], "lower": ["black"]},
+    {"ids": [5], "upper": ["gray"], "lower": ["black"]},
+    {"ids": [6], "upper": ["gray", "white"], "lower": ["blue"]}
+  ],
+  "people-detection.mp4": [
+    {"ids": [1], "upper": ["black"], "lower": ["gray", "black"]},
+    {"ids": [2], "upper": ["blue"], "lower": ["gray", "white"]},
+    {"ids": [3], "upper": ["black"], "lower": ["black"]},
+    {"ids": [4], "upper": ["gray"], "lower": ["black", "blue"]},
+    {"ids": [5], "upper": ["black"], "lower": ["black"]},
+    {"ids": [6], "upper": ["white"], "lower": ["black", "blue"]},
+    {"ids": [7], "upper": ["blue"], "lower": ["brown"]}
+  ],
+  "worker-zone-detection.mp4": [
+    {"ids": [1], "upper": ["orange"], "lower": ["black"]},
+    {"ids": [2], "upper": ["orange"], "lower": ["blue"]},
+    {"ids": [3], "upper": ["orange"], "lower": ["black"]},
+    {"ids": [4], "upper": ["orange"], "lower": ["blue"]},
+    {"ids": [5], "upper": ["orange"], "lower": ["blue"]},
+    {"ids": [6], "upper": ["orange"], "lower": ["gray"]}
+  ]
+}

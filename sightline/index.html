@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sightline</title>
+<style>
+  :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif;
+    --line: light-dark(#d8dde3, #333b45); --muted: light-dark(#5b6672, #9aa6b2); --mark: #ffb000; }
+  body { max-width: 1120px; margin: 0 auto; padding: 24px 20px; }
+  h1 { font: 600 22px ui-monospace, monospace; margin: 0 0 12px; }
+  h2 { font-size: 15px; margin: 20px 0 8px; }
+  input { box-sizing: border-box; width: 100%; font: inherit; padding: 11px 13px;
+    border: 1px solid var(--line); border-radius: 8px; }
+  #note { color: var(--muted); min-height: 1.5em; margin: 6px 0; }
+  .cols { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; }
+  .scene { position: relative; } .scene img { width: 100%; display: block; border-radius: 8px; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 8px;
+    text-align: left; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--mark); box-shadow: 0 0 0 1px var(--mark); }
+  #people { display: grid; gap: 8px; align-content: start; }
+  #people button { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 8px; }
+  #people img { width: 52px; height: 92px; object-fit: cover; border-radius: 4px; }
+  small { color: var(--muted); display: block; }
+  #events { display: grid; gap: 6px; } #events button { padding: 8px 12px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+</style>
+<h1>sightline</h1>
+<input id="q" type="search" placeholder="Describe clothing or a carried item, e.g. green top and black pants" aria-label="Search by description">
+<p id="note" role="status"></p>
+<div class="cols">
+  <div>
+    <div class="scene"><img id="scene" src="/files/scene.jpg" alt="Camera view"><svg id="map" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <h2>Events to review</h2>
+    <div id="events"></div>
+  </div>
+  <div id="people"></div>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, text = "", cls = "") => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+  let data, shown, selected = null, latest = 0, timer;
+
+  const main = (colors) => {
+    const [name, share] = Object.entries(colors).sort((a, b) => b[1] - a[1])[0] ?? ["unclear", 0];
+    return share >= 0.3 ? name : "mixed";
+  };
+
+  function draw() {
+    $("map").replaceChildren();
+    const person = data.people.find((p) => p.id === selected);
+    if (person) {
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+      line.setAttribute("points", person.path.map((p) => p.join(",")).join(" "));
+      line.setAttribute("style", "fill:none;stroke:#ffb000;stroke-width:3;vector-effect:non-scaling-stroke");
+      $("map").append(line);
+    }
+    $("people").replaceChildren(...shown.map((p) => {
+      const b = el("button"), info = el("div"), img = el("img");
+      img.src = `/files/people/${p.id}.jpg`;
+      img.alt = "";
+      info.append(el("strong", `Person ${p.id}`), el("small", `${main(p.upper)} top, ${main(p.lower)} bottoms`),
+        el("small", `${p.start}–${p.end} s` + (p.score ? `, match ${Math.round(p.score * 100)}%` : "")));
+      if (p.route.length) info.append(el("small", p.route.map((r) => r.zone).filter((z, i, all) => z !== all[i - 1]).join(" → ")));
+      const items = Object.keys(p.items);
+      if (items.length) info.append(el("small", "Carrying: " + items.join(", ")));
+      b.append(img, info);
+      b.setAttribute("aria-pressed", p.id === selected);
+      b.onclick = () => { selected = p.id === selected ? null : p.id; draw(); };
+      return b;
+    }));
+  }
+
+  async function find() {
+    const id = ++latest, text = $("q").value.trim();
+    if (!text) { shown = data.people; $("note").textContent = ""; return draw(); }
+    const res = await fetch("/api/search?q=" + encodeURIComponent(text));
+    if (id !== latest) return;
+    if (!res.ok) { $("note").textContent = "Search failed"; return; }
+    const found = await res.json();
+    shown = found.people;
+    selected = shown[0]?.id ?? null;
+    $("note").textContent = [
+      !found.understood ? "Try a colour with a garment, or a carried item." : shown.length ? "" : "No one matches.",
+      found.ignored.length ? `Not used: ${found.ignored.join(", ")}.` : "",
+    ].filter(Boolean).join(" ");
+    draw();
+  }
+
+  async function start() {
+    data = await (await fetch("/api/results")).json();
+    shown = data.people;
+    $("events").replaceChildren(...data.events.map((e) => {
+      const b = el("button"), who = e.people.length ? "Person " + e.people.join(", ") : "Someone";
+      b.append(el("strong", `${e.time} s  `), `${who}: ${e.detail}`);
+      b.onclick = () => { $("q").value = ""; $("note").textContent = ""; shown = data.people; selected = e.people[0] ?? null; draw(); };
+      return b;
+    }));
+    if (!data.events.length) $("events").append(el("small", "None"));
+    draw();
+  }
+  $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(find, 200); });
+  start();
+</script>
+</html>
